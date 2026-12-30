@@ -11,6 +11,7 @@ import '../data/worlds_repository.dart';
 import '../domain/baleverse_models.dart';
 import '../../quests/presentation/quest_screen.dart';
 import '../../vocab/presentation/vocab_settings_screen.dart';
+import '../../finance/presentation/finance_screen.dart';
 import 'screens/bale_profile_page.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/mission_hub_screen.dart';
@@ -18,7 +19,7 @@ import 'screens/world_curriculum_screen.dart';
 import 'screens/world_detail_screen.dart';
 import 'screens/korean_path_screen.dart';
 
-enum BaleTab { home, curriculum, mission, profile }
+enum BaleTab { home, curriculum, mission, finance, profile }
 
 class BaleVerseDemoScreen extends StatefulWidget {
   const BaleVerseDemoScreen({
@@ -73,20 +74,23 @@ class _BaleVerseDemoScreenState extends State<BaleVerseDemoScreen> {
       return override;
     }
     final direct = _backendData?['selectedWorld'] as String?;
-    final missionWorld = (_backendData?['todayMission']
-        as Map<String, dynamic>?)?['worldKey'] as String?;
-    final key = (direct ?? missionWorld ?? 'scientia').trim();
-    return key.isEmpty ? 'scientia' : key.toLowerCase();
+    final missionWorld =
+        (_backendData?['todayMission'] as Map<String, dynamic>?)?['worldKey']
+            as String?;
+    final key = (direct ?? missionWorld ?? 'inggris').trim().toLowerCase();
+    return ['inggris', 'korea', 'korean-learning'].contains(key)
+        ? key
+        : 'inggris';
   }
 
   BaleWorld get _selectedWorld => BaleWorld(
-        key: BaleWorldKey.detectivia,
-        name: _worldDisplayName(_selectedBackendWorldKey),
-        subject: _worldSubject(_selectedBackendWorldKey),
-        characterClass: _worldDisplayName(_selectedBackendWorldKey),
-        color: const Color(0xFFF4B400),
-        mastery: (_masteryAverage ?? 0).round(),
-      );
+    key: BaleWorldKey.detectivia,
+    name: _worldDisplayName(_selectedBackendWorldKey),
+    subject: _worldSubject(_selectedBackendWorldKey),
+    characterClass: _worldDisplayName(_selectedBackendWorldKey),
+    color: const Color(0xFFF4B400),
+    mastery: (_masteryAverage ?? 0).round(),
+  );
 
   @override
   void initState() {
@@ -138,10 +142,10 @@ class _BaleVerseDemoScreenState extends State<BaleVerseDemoScreen> {
       final data = authController.user != null
           ? await authController.authService.getBaleVerse()
           : kReleaseMode || widget.prototypeStudentProfileId == null
-              ? null
-              : await authController.authService.getPrototypeBaleVerse(
-                  studentProfileId: widget.prototypeStudentProfileId!,
-                );
+          ? null
+          : await authController.authService.getPrototypeBaleVerse(
+              studentProfileId: widget.prototypeStudentProfileId!,
+            );
       if (data == null || !mounted) return;
       setState(() => _backendData = Map<String, dynamic>.from(data));
     } on BaleApiException catch (error) {
@@ -168,7 +172,18 @@ class _BaleVerseDemoScreenState extends State<BaleVerseDemoScreen> {
         _realWorlds = worlds;
         if (worlds.isNotEmpty) {
           _backendError = null;
-          _backendData ??= _fallbackBackendData(worlds);
+          final selected = worlds.firstWhere(
+            (world) =>
+                (world['key'] as String).toLowerCase() ==
+                _selectedBackendWorldKey,
+            orElse: () => worlds.first,
+          );
+          final currentKey = (_backendData?['selectedWorld'] as String? ?? '').toLowerCase();
+          if (!['inggris', 'korea', 'korean-learning'].contains(currentKey)) {
+            _backendData = _backendDataForWorld(selected, worlds);
+          } else {
+            _backendData!['worlds'] = worlds;
+          }
         }
       });
     } catch (_) {}
@@ -183,19 +198,23 @@ class _BaleVerseDemoScreenState extends State<BaleVerseDemoScreen> {
   // semua dunia. Satu dunia gagal dimuat tidak menggagalkan yang lain.
   Future<void> _loadAllWorldsMastery() async {
     if (_realWorlds.isEmpty) return;
-    final results = await Future.wait(_realWorlds.map((world) async {
-      final key = (world['key'] as String? ?? '').toLowerCase();
-      if (key.isEmpty) return null;
-      try {
-        final competencies =
-            await _masteryRepository.fetchGrowthMap(worldKey: key);
-        return MapEntry(key, averageMasteryScore(competencies));
-      } catch (error) {
-        debugPrint(
-            '[_loadAllWorldsMastery] fetchGrowthMap($key) failed: $error');
-        return null;
-      }
-    }));
+    final results = await Future.wait(
+      _realWorlds.map((world) async {
+        final key = (world['key'] as String? ?? '').toLowerCase();
+        if (key.isEmpty) return null;
+        try {
+          final competencies = await _masteryRepository.fetchGrowthMap(
+            worldKey: key,
+          );
+          return MapEntry(key, averageMasteryScore(competencies));
+        } catch (error) {
+          debugPrint(
+            '[_loadAllWorldsMastery] fetchGrowthMap($key) failed: $error',
+          );
+          return null;
+        }
+      }),
+    );
     if (!mounted) return;
     setState(() {
       for (final entry in results) {
@@ -271,11 +290,12 @@ class _BaleVerseDemoScreenState extends State<BaleVerseDemoScreen> {
     if (backendWorldKey.isNotEmpty) {
       if (backendWorldKey == 'korean-learning') {
         Navigator.of(context)
-            .push(MaterialPageRoute<void>(
-                builder: (_) => const KoreanPathScreen()))
+            .push(
+              MaterialPageRoute<void>(builder: (_) => const KoreanPathScreen()),
+            )
             .then((_) {
-          if (mounted) _loadBackendData();
-        });
+              if (mounted) _loadBackendData();
+            });
         return;
       }
       AudioScope.maybeOf(context)?.playSound(SoundEffectId.pageTransition);
@@ -295,29 +315,29 @@ class _BaleVerseDemoScreenState extends State<BaleVerseDemoScreen> {
       if (competencyId != null && competencyId.isNotEmpty) {
         Navigator.of(context)
             .push<bool>(
-          MaterialPageRoute<bool>(
-            builder: (_) => QuestScreen(
-              worldKey: backendWorldKey,
-              competencyId: competencyId,
-            ),
-          ),
-        )
+              MaterialPageRoute<bool>(
+                builder: (_) => QuestScreen(
+                  worldKey: backendWorldKey,
+                  competencyId: competencyId,
+                ),
+              ),
+            )
             .then((completed) {
-          if (!mounted || completed != true) return;
-          _loadBackendData();
-        });
+              if (!mounted || completed != true) return;
+              _loadBackendData();
+            });
         return;
       }
       Navigator.of(context)
           .push<bool>(
-        MaterialPageRoute<bool>(
-          builder: (_) => WorldCurriculumScreen(worldKey: backendWorldKey),
-        ),
-      )
+            MaterialPageRoute<bool>(
+              builder: (_) => WorldCurriculumScreen(worldKey: backendWorldKey),
+            ),
+          )
           .then((completed) {
-        if (!mounted || completed != true) return;
-        _loadBackendData();
-      });
+            if (!mounted || completed != true) return;
+            _loadBackendData();
+          });
       return;
     }
 
@@ -326,10 +346,6 @@ class _BaleVerseDemoScreenState extends State<BaleVerseDemoScreen> {
         content: Text('Misi belum siap dari backend. Coba muat ulang.'),
       ),
     );
-  }
-
-  Map<String, dynamic> _fallbackBackendData(List<Map<String, dynamic>> worlds) {
-    return _backendDataForWorld(worlds.first, worlds);
   }
 
   // Bentuk todayMission/missions untuk SATU dunia tertentu (dipakai tab
@@ -341,19 +357,21 @@ class _BaleVerseDemoScreenState extends State<BaleVerseDemoScreen> {
     Map<String, dynamic> selected,
     List<Map<String, dynamic>> worlds,
   ) {
-    final selectedKey =
-        (selected['key'] as String? ?? 'SCIENTIA').toLowerCase();
+    final selectedKey = (selected['key'] as String? ?? 'SCIENTIA')
+        .toLowerCase();
     final missionTitle =
         selected['exampleMission'] as String? ?? 'Misi belajar pertama';
     return {
-      'profile': _backendData?['profile'] ??
+      'profile':
+          _backendData?['profile'] ??
           {
             'name': widget.authController?.user?.name ?? 'Pengguna',
             'rank': 'Pemula',
             'level': 7,
             'foundation': 'FOUNDATION_1',
           },
-      'stats': _backendData?['stats'] ??
+      'stats':
+          _backendData?['stats'] ??
           {
             'xp': _gameProfile?.accountXp ?? 0,
             'streak': _gameProfile?.streakCurrent ?? 0,
@@ -409,7 +427,7 @@ class _BaleVerseDemoScreenState extends State<BaleVerseDemoScreen> {
   }
 
   BackgroundMusicId? get _targetMusic {
-    if (_tab == BaleTab.profile) return null;
+    if (_tab == BaleTab.profile || _tab == BaleTab.finance) return null;
     if (_tab == BaleTab.mission) return BackgroundMusicId.learning;
     return BackgroundMusicId.home;
   }
@@ -443,6 +461,10 @@ class _BaleVerseDemoScreenState extends State<BaleVerseDemoScreen> {
             label: 'Progress',
           ),
           NavigationDestination(
+            icon: Icon(Icons.account_balance_wallet_rounded),
+            label: 'Keuangan',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.person_rounded),
             label: 'Profil',
           ),
@@ -452,6 +474,17 @@ class _BaleVerseDemoScreenState extends State<BaleVerseDemoScreen> {
   }
 
   Widget _buildBody() {
+    if (_tab == BaleTab.finance) {
+      return FinanceScreen(
+        key: ValueKey(
+          'finance-${widget.authController?.user?.id ?? widget.prototypeStudentProfileId ?? 'guest'}',
+        ),
+        accountId:
+            widget.authController?.user?.id ??
+            widget.prototypeStudentProfileId ??
+            'guest',
+      );
+    }
     if (_worldSwitching) {
       return const ColoredBox(
         key: ValueKey('baleverse-world-switching'),
@@ -550,20 +583,16 @@ class _BaleVerseDemoScreenState extends State<BaleVerseDemoScreen> {
 }
 
 String _worldDisplayName(String key) => switch (key.toLowerCase()) {
-      'numeria' => 'Numeria',
-      'kodex' => 'KodeX',
-      'detectivia' => 'Detectivia',
-      'scientia' => 'Scientia',
-      _ => key.isEmpty ? 'Dunia Belajar' : key,
-    };
+  'inggris' => 'Bahasa Inggris',
+  'korea' || 'korean-learning' => 'Bahasa Korea',
+  _ => key.isEmpty ? 'Dunia Belajar' : key,
+};
 
 String _worldSubject(String key) => switch (key.toLowerCase()) {
-      'numeria' => 'Matematika',
-      'kodex' => 'Informatika',
-      'detectivia' => 'Observasi dan Analisis Bukti',
-      'scientia' => 'Sains',
-      _ => 'Belajar',
-    };
+  'inggris' => 'Bahasa Inggris',
+  'korea' || 'korean-learning' => 'Bahasa Korea',
+  _ => 'Belajar',
+};
 
 class _BaleVerseErrorScreen extends StatelessWidget {
   const _BaleVerseErrorScreen({

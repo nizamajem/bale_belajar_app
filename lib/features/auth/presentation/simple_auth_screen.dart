@@ -1381,15 +1381,7 @@ class _OnboardingViewState extends State<_OnboardingView>
   }
 }
 
-String? _learningWorldPayload(LearningWorld? world) => switch (world) {
-      LearningWorld.numeria => 'NUMERIA',
-      LearningWorld.kodex => 'KODEX',
-      LearningWorld.detectivia => 'DETECTIVIA',
-      LearningWorld.bahasa => 'BAHASA',
-      LearningWorld.sains => 'SAINS',
-      LearningWorld.tryAll => 'TRY_ALL',
-      null => null,
-    };
+String? _learningWorldPayload(LearningWorld? world) => world?.payload;
 
 TemplateQuestion _templateQuestionFromJson(Map<String, dynamic> json) {
   final questionType = QuestionType.values.firstWhere(
@@ -3176,30 +3168,18 @@ class _LearningWorldCard extends StatelessWidget {
   }
 
   Color _worldColor(LearningWorld world) => switch (world) {
-        LearningWorld.numeria => const Color(0xFF2D8CFF),
-        LearningWorld.kodex => const Color(0xFF4CAF50),
-        LearningWorld.detectivia => const Color(0xFF7C5CFF),
-        LearningWorld.bahasa => const Color(0xFFFF6B6B),
-        LearningWorld.sains => const Color(0xFF0E3A5F),
-        LearningWorld.tryAll => const Color(0xFFF4B400),
+        LearningWorld.inggris => const Color(0xFF2D8CFF),
+        LearningWorld.korea => const Color(0xFF7C5CFF),
       };
 
   String _shortWorldLabel(LearningWorld world) => switch (world) {
-        LearningWorld.numeria => 'Numeria',
-        LearningWorld.kodex => 'KodeX',
-        LearningWorld.detectivia => 'Detectivia',
-        LearningWorld.bahasa => 'Bahasa',
-        LearningWorld.sains => 'Sains',
-        LearningWorld.tryAll => 'Coba semua',
+        LearningWorld.inggris => 'Inggris',
+        LearningWorld.korea => 'Korea',
       };
 
   String _worldSubject(LearningWorld world) => switch (world) {
-        LearningWorld.numeria => 'Matematika',
-        LearningWorld.kodex => 'Informatika',
-        LearningWorld.detectivia => 'Logika',
-        LearningWorld.bahasa => 'Bahasa',
-        LearningWorld.sains => 'Sains',
-        LearningWorld.tryAll => 'Semua dunia',
+        LearningWorld.inggris => 'Bahasa Inggris',
+        LearningWorld.korea => 'Bahasa Korea',
       };
 }
 
@@ -3868,12 +3848,9 @@ class _StudyTimeCard extends StatelessWidget {
 }
 
 String _worldName(LearningWorld? world) => switch (world) {
-      LearningWorld.numeria => 'Numeria',
-      LearningWorld.kodex => 'KodeX',
-      LearningWorld.detectivia => 'Detectivia',
-      LearningWorld.bahasa => 'Bahasa',
-      LearningWorld.sains => 'Sains',
-      LearningWorld.tryAll || null => 'BaleBelajar',
+      LearningWorld.inggris => 'Bahasa Inggris',
+      LearningWorld.korea => 'Bahasa Korea',
+      null => 'BaleBelajar',
     };
 
 class _LoginWelcomeStep extends StatelessWidget {

@@ -7,8 +7,8 @@ import '../domain/world_curriculum_models.dart';
 /// ini - layar Dunia hanya menampilkan data dummy atau blob prototype lama.
 class WorldsRepository {
   WorldsRepository({ApiClient? apiClient})
-      : _apiClient = apiClient ??
-            ApiClient(tokenProvider: const SecureTokenStore().read);
+    : _apiClient =
+          apiClient ?? ApiClient(tokenProvider: const SecureTokenStore().read);
 
   final ApiClient _apiClient;
 
@@ -23,22 +23,30 @@ class WorldsRepository {
   Future<List<Map<String, dynamic>>> fetchWorlds() async {
     final data = await _apiClient.get('/student/worlds');
     final list = (data as List).cast<Map<String, dynamic>>();
-    return list.map((world) {
-      final subject = world['subject'] as Map<String, dynamic>?;
-      return <String, dynamic>{
-        'key': (world['key'] as String? ?? '').toUpperCase(),
-        // 'kind' dipakai untuk membedakan dunia Quest biasa (Numeria, dst)
-        // dari dunia berbasis kosakata (Dunia Korea/Inggris) - lihat
-        // baleverse_demo_screen.dart._startMission yang membranch navigasi
-        // berdasarkan ini alih-alih masuk ke WorldCurriculumScreen.
-        'kind': world['kind'] ?? 'QUEST',
-        'name': world['name'],
-        'subject': subject?['name'] ?? '',
-        'description': world['themeDescription'] ?? '',
-        'exampleMission': world['exampleMission'],
-        'activeQuestionCount': world['activeQuestionCount'] ?? 0,
-      };
-    }).toList();
+    return list
+        .where(
+          (world) => const [
+            'inggris',
+            'korean-learning',
+          ].contains((world['key'] as String? ?? '').toLowerCase()),
+        )
+        .map((world) {
+          final subject = world['subject'] as Map<String, dynamic>?;
+          return <String, dynamic>{
+            'key': (world['key'] as String? ?? '').toUpperCase(),
+            // 'kind' dipakai untuk membedakan dunia Quest biasa (Numeria, dst)
+            // dari dunia berbasis kosakata (Dunia Korea/Inggris) - lihat
+            // baleverse_demo_screen.dart._startMission yang membranch navigasi
+            // berdasarkan ini alih-alih masuk ke WorldCurriculumScreen.
+            'kind': world['kind'] ?? 'QUEST',
+            'name': world['name'],
+            'subject': subject?['name'] ?? '',
+            'description': world['themeDescription'] ?? '',
+            'exampleMission': world['exampleMission'],
+            'activeQuestionCount': world['activeQuestionCount'] ?? 0,
+          };
+        })
+        .toList();
   }
 
   Future<Map<String, dynamic>> fetchAdaptivePlan({

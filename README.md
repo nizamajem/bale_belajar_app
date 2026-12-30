@@ -1,6 +1,15 @@
 # bale_belajar_app
 
-A new Flutter project.
+Bale Belajar: belajar bahasa Inggris dan Korea, serta mencatat keuangan harian.
+
+## Materi dan keuangan
+
+- Pendaftaran, tes penempatan, dan daftar materi berfokus pada bahasa Inggris dan Korea. Preferensi dunia lama diarahkan ke bahasa Inggris. Riwayat belajar lama tetap tersimpan di server.
+- Tab **Keuangan** mendukung pemasukan/pengeluaran, kategori, dompet Tunai/Bank/E-wallet, tanggal, catatan, ubah dan hapus transaksi, saldo seluruh waktu, filter bulanan/tahunan, serta diagram dan persentase per kategori.
+- Catatan keuangan disimpan lokal dengan `shared_preferences`, dipisahkan berdasarkan ID akun. Belum ada sinkronisasi server, ekspor, anggaran, atau transfer antar dompet. Menghapus data aplikasi akan menghapus catatan lokal.
+- Backend pendamping harus diperbarui agar katalog dan tes penempatan mengembalikan materi bahasa. Tidak diperlukan perubahan skema database.
+
+Jalankan pemeriksaan dengan `flutter test`. Pengujian keuangan mencakup penyimpanan, pemisahan akun, filter periode/dompet, data rusak, validasi nominal, dan layar kecil dengan ukuran teks diperbesar.
 
 ## Getting Started
 
